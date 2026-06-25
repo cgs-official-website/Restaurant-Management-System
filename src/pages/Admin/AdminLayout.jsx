@@ -7,7 +7,7 @@ import ManageTables from './ManageTables';
 import Billing from './Billing';
 import SettingsPage from './Settings';
 import { LayoutDashboard, UtensilsCrossed, Receipt, Settings, Menu, X, QrCode, FileText, Store, LogOut, Bell, Search, RefreshCw } from 'lucide-react';
-import { doc, getDoc, collection, query, orderBy, limit, onSnapshot, writeBatch } from 'firebase/firestore';
+import { doc, getDoc, collection, query, orderBy, limit, onSnapshot, writeBatch, deleteDoc } from 'firebase/firestore';
 import { db, auth } from '../../firebase';
 import { signOut } from 'firebase/auth';
 import useStore from '../../store/useStore';
@@ -130,6 +130,15 @@ export default function AdminLayout() {
       await batch.commit();
     } catch (err) {
       console.error("Error marking notifications as read:", err);
+    }
+  };
+
+  const deleteNotification = async (id) => {
+    if (!user?.uid) return;
+    try {
+      await deleteDoc(doc(db, 'restaurants', user.uid, 'notifications', id));
+    } catch (err) {
+      console.error("Error deleting notification:", err);
     }
   };
 
@@ -335,18 +344,27 @@ export default function AdminLayout() {
                             initial={{ opacity: 0, y: 10, scale: 0.95 }}
                             animate={{ opacity: 1, y: 0, scale: 1 }}
                             exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                            className="absolute right-0 mt-3 w-72 sm:w-80 bg-white border border-slate-200 rounded-3xl shadow-2xl z-50 overflow-hidden flex flex-col max-h-[360px] sm:max-h-[400px] text-slate-800"
+                            className="fixed md:absolute top-24 md:top-auto left-4 right-4 md:left-auto md:right-0 mt-3 w-auto md:w-80 max-w-md md:max-w-none mx-auto md:mx-0 bg-white border border-slate-200 rounded-3xl shadow-2xl z-50 overflow-hidden flex flex-col max-h-[360px] sm:max-h-[400px] text-slate-800"
                           >
                             <div className="p-4 sm:p-5 border-b border-slate-100 flex justify-between items-center bg-slate-50">
                               <span className="font-black text-slate-950 text-base">Notifications</span>
-                              {unreadCount > 0 && (
+                              <div className="flex items-center gap-3">
+                                {unreadCount > 0 && (
+                                  <button 
+                                    onClick={markAllAsRead}
+                                    className="text-xs text-primary font-bold hover:underline cursor-pointer"
+                                  >
+                                    Mark all as read
+                                  </button>
+                                )}
                                 <button 
-                                  onClick={markAllAsRead}
-                                  className="text-xs text-primary font-bold hover:underline cursor-pointer"
+                                  onClick={() => setIsNotifOpen(false)}
+                                  className="p-1 text-slate-400 hover:text-slate-900 hover:bg-slate-200/60 rounded-lg transition-all cursor-pointer"
+                                  title="Close Notifications"
                                 >
-                                  Mark all as read
+                                  <X className="w-4 h-4" />
                                 </button>
-                              )}
+                              </div>
                             </div>
                             <div className="overflow-y-auto flex-1 custom-scrollbar divide-y divide-slate-100">
                               {notifications.length === 0 ? (
@@ -357,7 +375,7 @@ export default function AdminLayout() {
                                 notifications.map((notif) => (
                                   <div 
                                     key={notif.id} 
-                                    className={`p-4.5 transition-colors text-left flex items-start gap-3.5 ${notif.read ? 'bg-white' : 'bg-primary/5'}`}
+                                    className={`p-4.5 transition-colors text-left flex items-start gap-3.5 relative group ${notif.read ? 'bg-white' : 'bg-primary/5'}`}
                                   >
                                     <div className="mt-1 shrink-0">
                                       {notif.type === 'order' ? (
@@ -366,13 +384,23 @@ export default function AdminLayout() {
                                         <div className="p-2 bg-slate-100 rounded-xl text-slate-600"><Store className="w-4 h-4" /></div>
                                       )}
                                     </div>
-                                    <div className="flex-1 min-w-0">
+                                    <div className="flex-1 min-w-0 pr-6">
                                       <p className="text-xs font-bold text-slate-950 truncate">{notif.title}</p>
                                       <p className="text-xs text-slate-500 mt-1 leading-relaxed">{notif.message}</p>
                                       <p className="text-[10px] text-slate-400 font-bold mt-2">
                                         {notif.createdAt ? new Date(notif.createdAt.toDate ? notif.createdAt.toDate() : notif.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
                                       </p>
                                     </div>
+                                    <button 
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        deleteNotification(notif.id);
+                                      }}
+                                      className="absolute top-4 right-4 p-1 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
+                                      title="Delete Notification"
+                                    >
+                                      <X className="w-3.5 h-3.5" />
+                                    </button>
                                   </div>
                                 ))
                               )}

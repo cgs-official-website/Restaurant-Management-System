@@ -31,6 +31,20 @@ const useStore = create((set) => ({
   // Auth State (for Admin/Kitchen)
   user: null,
   setUser: (user) => set({ user }),
+
+  // Multi-vendor public state
+  currentRestaurant: null,
+  setCurrentRestaurant: (restaurant) => set({ currentRestaurant: restaurant }),
+
+  // Admin/Restaurant Profile state
+  restaurantProfile: { id: 'default-restaurant-id', name: 'KFC' }, // Used for admin dashboard actions
+  setRestaurantProfile: (profile) => set({ restaurantProfile: profile }),
+
+  // Global Admin Search and Manual Refresh
+  adminSearchQuery: '',
+  setAdminSearchQuery: (query) => set({ adminSearchQuery: query }),
+  refreshTrigger: 0,
+  triggerRefresh: () => set((state) => ({ refreshTrigger: state.refreshTrigger + 1 })),
 }));
 
 export default useStore;
